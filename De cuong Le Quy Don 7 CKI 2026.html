@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#2b2540;background:linear-gradient(135deg,#6a11cb 0%,#c2188f 55%,#ff5e7e 100%);background-attachment:fixed}
+#app{max-width:820px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:22px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.hidden{display:none!important}
+h1{margin:0 0 6px;font-size:28px;color:#6a11cb;line-height:1.2}
+.sub{color:#6b6480;margin:0 0 18px}
+input[type=text]{width:100%;padding:14px 16px;font-size:18px;border:3px solid #d9cff0;border-radius:14px;outline:none}
+input[type=text]:focus{border-color:#8e2de2}
+.err{color:#d6204a;font-weight:700;margin:8px 0 0;min-height:22px}
+.btn{display:inline-block;border:0;border-radius:14px;padding:14px 28px;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(135deg,#8e2de2,#e91e8c);cursor:pointer;box-shadow:0 5px 0 #5b1a9a;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #5b1a9a}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff;font-weight:700;margin-bottom:10px;flex-wrap:wrap}
+.top .t{font-size:15px;opacity:.95}
+.pill{background:rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;font-size:14px}
+.bar{height:12px;background:rgba(255,255,255,.3);border-radius:999px;overflow:hidden;margin-bottom:14px}
+.bar>div{height:100%;width:0;background:#ffd93d;border-radius:999px;transition:width .35s}
+.sec{display:inline-block;background:#f1e8ff;color:#6a11cb;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;margin-bottom:8px}
+.instr{font-size:14px;color:#6b6480;margin:0 0 10px;font-style:italic}
+.stem{font-size:21px;line-height:1.55;margin:0 0 18px;font-weight:600}
+.stem u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
+.stem sup{color:#8e2de2;font-size:13px;font-weight:800}
+.blank{letter-spacing:2px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{border:0;border-radius:14px;padding:18px 14px;font-size:18px;font-weight:700;color:#fff;text-align:left;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25);transition:transform .08s,box-shadow .08s,opacity .2s;min-height:64px}
+.opt:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.opt u{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
+.o0{background:#e21b3c}.o1{background:#1368ce}.o2{background:#d89e00}.o3{background:#26890c}
+.opt:disabled{cursor:default}
+.opt.dim{opacity:.35}
+.opt.right{outline:5px solid #fff;box-shadow:0 0 0 8px #26c24a}
+.opt.wrong{outline:5px solid #fff;box-shadow:0 0 0 8px #222}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px;font-size:17px}
+.fb.ok{background:#e4f9e9;color:#14742c;font-weight:800;font-size:20px}
+.fb.no{background:#ffe9ee;color:#8a1230}
+.fb .ans{font-weight:800;margin-bottom:4px}
+.nextrow{margin-top:16px;text-align:right}
+.score{font-size:52px;font-weight:900;color:#6a11cb;margin:6px 0}
+.rev{border:2px solid #f0d9e5;border-radius:14px;padding:14px;margin:12px 0;background:#fff8fb}
+.rev .q{font-weight:700;margin-bottom:6px;line-height:1.5}
+.rev u{text-decoration:underline;text-decoration-thickness:3px}
+.rev .c{color:#14742c;font-weight:700}.rev .w{color:#c4143a;font-weight:700}
+.rev .e{color:#4a4360;margin-top:4px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}.stem{font-size:19px}h1{font-size:24px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="start" class="card">
+    <h1 id="startTitle"></h1>
+    <p class="sub">55 questions · Pronunciation, Stress, Vocabulary &amp; Grammar</p>
+    <label for="nm" style="font-weight:700">Your name</label>
+    <input id="nm" type="text" maxlength="40" placeholder="Enter your name..." autocomplete="off">
+    <div id="nmErr" class="err"></div>
+    <button id="startBtn" class="btn" style="margin-top:8px">Start</button>
+  </div>
+
+  <div id="play" class="hidden">
+    <div class="top"><span class="t" id="pTitle"></span><span class="pill" id="pStreak">Streak 0</span><span class="pill" id="pScore">Score 0</span></div>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="card">
+      <div class="sec" id="qSec"></div>
+      <div class="pill" id="qNum" style="background:#ffe9a8;color:#7a5a00;display:inline-block;margin-left:6px"></div>
+      <p class="instr" id="qInstr"></p>
+      <div class="stem" id="qStem"></div>
+      <div class="opts" id="opts"></div>
+      <div id="fb"></div>
+      <div class="nextrow"><button id="nextBtn" class="btn hidden">Next</button></div>
+    </div>
+  </div>
+
+  <div id="end" class="card hidden">
+    <h1 id="eTitle"></h1>
+    <p class="sub" id="eName"></p>
+    <div class="score" id="eScore"></div>
+    <p id="ePct" style="font-size:20px;font-weight:700;margin:0 0 10px"></p>
+    <div id="eMsg" style="margin-bottom:10px"></div>
+    <div id="eRev"></div>
+    <button id="againBtn" class="btn" style="margin-top:10px">Play Again</button>
+  </div>
+</div>
+
+<script>
+const QUIZ_TITLE = "Đề cương Lê Quý Đôn 7 CKI 2026";
+document.title = QUIZ_TITLE;
+
+const S1={n:"A. Pronunciation · Ex 1",i:"Choose the word whose underlined part is pronounced differently from the others."};
+const S2={n:"A. Pronunciation · Ex 2",i:"Choose the word that differs from the other three in the position of primary stress."};
+const S3={n:"B. Vocab & Grammar · Ex 1",i:"Choose the best answer A, B, C or D to complete each sentence."};
+const S4={n:"B. Vocab & Grammar · Ex 2",i:"Choose the best answer to complete each conversation."};
+const S5={n:"B. Vocab & Grammar · Ex 3",i:"Choose the underlined part (A, B, C or D) that needs correction."};
+const Q=[];
+function add(sec,no,stem,opts,ans,exp){Q.push({sec,no,stem,opts,ans,exp});}
+const u=(l,t)=>`<u>${t}</u><sup>(${l})</sup>`;
+const P1="Which word has an underlined part pronounced differently?";
+const P2="Which word has a different stress position?";
+
+// ---- A. Pronunciation Ex1
+add(S1,1,P1,["f<u>ir</u>st","b<u>ur</u>n","l<u>ear</u>n","t<u>ea</u>cher"],3,"teacher có “ea” đọc /iː/; first, burn, learn đều đọc /ɜː/.");
+add(S1,2,P1,["<u>a</u>go","teach<u>er</u>","b<u>ir</u>d","doct<u>or</u>"],2,"bird đọc /ɜː/; ago, teacher, doctor đều đọc /ə/.");
+add(S1,3,P1,["<u>f</u>ruit","lau<u>gh</u>","<u>ph</u>oto","o<u>f</u>"],3,"of đọc /v/ (/ɒv/); fruit, laugh, photo đều đọc /f/.");
+add(S1,4,P1,["help<u>ed</u>","watch<u>ed</u>","clean<u>ed</u>","cook<u>ed</u>"],2,"cleaned đọc /d/ (sau âm hữu thanh /n/); helped, watched, cooked đọc /t/ (sau âm vô thanh).");
+add(S1,5,P1,["want<u>ed</u>","donat<u>ed</u>","need<u>ed</u>","play<u>ed</u>"],3,"played đọc /d/; wanted, donated, needed đọc /ɪd/ (sau âm /t/, /d/).");
+add(S1,6,P1,["<u>sh</u>op","musi<u>ci</u>an","televi<u>s</u>ion","<u>s</u>ugar"],2,"television đọc /ʒ/; shop, musician, sugar đều đọc /ʃ/.");
+add(S1,7,P1,["plea<u>s</u>ure","u<u>s</u>ually","deci<u>s</u>ion","deli<u>ci</u>ous"],3,"delicious đọc /ʃ/; pleasure, usually, decision đều đọc /ʒ/.");
+add(S1,8,P1,["h<u>o</u>t","<u>o</u>ften","sp<u>o</u>rt","sh<u>o</u>p"],2,"sport đọc /ɔː/; hot, often, shop đọc /ɒ/.");
+add(S1,9,P1,["w<u>a</u>ter","t<u>al</u>k","c<u>all</u>","wh<u>a</u>t"],3,"what đọc /ɒ/; water, talk, call đọc /ɔː/.");
+add(S1,10,P1,["<u>ch</u>eese","wa<u>tch</u>","<u>ch</u>emistry","ki<u>tch</u>en"],2,"chemistry đọc /k/; cheese, watch, kitchen đọc /tʃ/.");
+
+// ---- A. Pronunciation Ex2
+add(S2,1,P2,["hobby","garden","collect","healthy"],2,"collect nhấn âm 2 /kəˈlekt/; các từ còn lại nhấn âm 1.");
+add(S2,2,P2,["prefer","enjoy","donate","happen"],3,"happen nhấn âm 1 /ˈhæpən/; prefer, enjoy, donate nhấn âm 2.");
+add(S2,3,P2,["music","guitar","artist","painting"],1,"guitar nhấn âm 2 /ɡɪˈtɑː/; các từ còn lại nhấn âm 1.");
+add(S2,4,P2,["perform","compose","concert","relax"],2,"concert nhấn âm 1 /ˈkɒnsət/; perform, compose, relax nhấn âm 2.");
+add(S2,5,P2,["sugar","butter","pancake","dessert"],3,"dessert nhấn âm 2 /dɪˈzɜːt/; các từ còn lại nhấn âm 1.");
+add(S2,6,P2,["lesson","student","subject","become"],3,"become nhấn âm 2 /bɪˈkʌm/; các từ còn lại nhấn âm 1.");
+add(S2,7,P2,["visit","listen","repeat","enter"],2,"repeat nhấn âm 2 /rɪˈpiːt/; các từ còn lại nhấn âm 1.");
+add(S2,8,P2,["homeless","village","support","garbage"],2,"support nhấn âm 2 /səˈpɔːt/; các từ còn lại nhấn âm 1.");
+add(S2,9,P2,["sunburn","acne","avoid","healthy"],2,"avoid nhấn âm 2 /əˈvɔɪd/; các từ còn lại nhấn âm 1.");
+add(S2,10,P2,["teaspoon","noodles","pancake","canteen"],3,"canteen nhấn âm 2 /kænˈtiːn/; các từ còn lại nhấn âm 1.");
+
+// ---- B. Vocab & Grammar Ex1
+const B="<span class='blank'>______</span>";
+add(S3,1,`My sister enjoys ${B} dolls. She has over 50 dolls now.`,["making","collecting","playing","building"],1,"collect dolls = sưu tầm búp bê (có hơn 50 con).");
+add(S3,2,`My brother ${B} building dollhouses in his free time.`,["loves","love","loving","is love"],0,"Chủ ngữ số ít (my brother), thì hiện tại đơn → loves.");
+add(S3,3,`You should wear a hat to avoid ${B}.`,["sunburn","acne","spots","flu"],0,"Đội mũ để tránh cháy nắng → sunburn.");
+add(S3,4,`You may ${B} weight if you eat too much fast food.`,["lose","put on","take","make"],1,"put on weight = tăng cân.");
+add(S3,5,`Last summer, our club ${B} old clothes to homeless people.`,["donates","donated","donating","donate"],1,"“Last summer” → quá khứ đơn → donated.");
+add(S3,6,`${B} you recycle bottles last week?`,["Do","Did","Are","Were"],1,"“last week” → quá khứ đơn, câu hỏi dùng Did + V nguyên mẫu.");
+add(S3,7,`Mozart was a famous ${B}. He wrote many pieces of music.`,["composer","painter","actor","artist"],0,"composer = nhà soạn nhạc (người viết nhạc).");
+add(S3,8,`My new phone is different ${B} yours.`,["with","from","as","than"],1,"be different from = khác với.");
+add(S3,9,`This song is not as popular ${B} that one.`,["so","than","as","like"],2,"So sánh bằng: not as + adj + as.");
+add(S3,10,`How ${B} eggs do you need for the omelette?`,["much","many","long","often"],1,"eggs là danh từ đếm được số nhiều → How many.");
+add(S3,11,`Is there ${B} milk in the fridge?`,["some","any","many","a"],1,"Câu hỏi + danh từ không đếm được (milk) → any.");
+add(S3,12,`Put two ${B} of sugar into the cup.`,["teaspoons","bottles","kilos","slices"],0,"two teaspoons of sugar = hai thìa cà phê đường.");
+add(S3,13,`My school was founded ${B} 1990.`,["on","at","in","for"],2,"Trước năm dùng in.");
+add(S3,14,`Our class starts ${B} 7 a.m. ${B} Monday.`,["at / on","in / on","on / at","at / in"],0,"at + giờ; on + thứ trong tuần.");
+add(S3,15,`Students do experiments in the school ${B}.`,["library","laboratory","gym","canteen"],1,"Làm thí nghiệm ở phòng thí nghiệm → laboratory.");
+
+// ---- B. Vocab & Grammar Ex2
+const cv=(a,b)=>`A: “${a}”<br>B: “${B}”`;
+add(S4,1,cv("Would you like some more cake?"),["Yes, I do.","No, thanks. I'm full.","I don't know.","You're welcome."],1,"Would you like...? trả lời Yes, please / No, thanks. I'm full.");
+add(S4,2,cv("What do you do in your free time?"),["I like collecting stamps.","I'm free.","At 5 p.m.","With my friends."],0,"Hỏi về sở thích lúc rảnh → I like collecting stamps.");
+add(S4,3,cv("How often do you go swimming?"),["For two hours.","Twice a week.","At the pool.","Yes, I do."],1,"How often hỏi tần suất → Twice a week.");
+add(S4,4,cv("I've got a sore throat."),["You should drink warm water.","You should eat ice cream.","Congratulations!","Good idea."],0,"Đau họng → khuyên uống nước ấm.");
+add(S4,5,cv("We collected 500 books for children in the mountains."),["Sounds great!","Not at all.","No, thanks.","It doesn't matter."],0,"Khen việc tốt → Sounds great!");
+add(S4,6,cv("Thank you for helping me."),["You're welcome.","Yes, please.","I'm sorry.","Good luck."],0,"Đáp lời cảm ơn → You're welcome.");
+add(S4,7,cv("Do you prefer pop music or classical music?"),["Yes, I do.","I prefer pop music.","No, I don't.","I don't play music."],1,"Câu hỏi lựa chọn (or) → trả lời chọn một: I prefer pop music.");
+add(S4,8,cv("How much butter do we need?"),["Three.","200 grams.","Many.","Two pieces of."],1,"How much + danh từ không đếm được → lượng: 200 grams.");
+add(S4,9,cv("Shall we go to the art gallery this weekend?"),["That's a good idea.","I went there.","You're right.","It's mine."],0,"Lời rủ Shall we...? → That's a good idea.");
+add(S4,10,cv("What is your school like?"),["It's big and has a large playground.","I like it.","It's on Le Loi Street.","I go by bike."],0,"What ... like? hỏi mô tả → It's big and has a large playground.");
+
+// ---- B. Vocab & Grammar Ex3
+add(S5,1,`My brother ${u("A","enjoy")} ${u("B","playing")} football ${u("C","with")} ${u("D","his")} friends.`,["enjoy","playing","with","his"],0,"Chủ ngữ số ít ở hiện tại đơn → enjoy phải là enjoys.");
+add(S5,2,`Last weekend, we ${u("A","clean")} the beach ${u("B","and")} ${u("C","picked")} ${u("D","up")} rubbish.`,["clean","and","picked","up"],0,"“Last weekend” → quá khứ, song song với picked → cleaned.");
+add(S5,3,`You ${u("A","should")} ${u("B","to")} eat more vegetables ${u("C","to")} stay ${u("D","healthy")}.`,["should","to","to","healthy"],1,"should + V nguyên mẫu, không có “to” → bỏ to (B).");
+add(S5,4,`${u("A","Did")} you ${u("B","went")} to the art gallery ${u("C","with")} your ${u("D","class")} last Sunday?`,["Did","went","with","class"],1,"Did + S + V nguyên mẫu → went phải là go.");
+add(S5,5,`Her painting is ${u("A","as")} beautiful ${u("B","than")} ${u("C","mine")}, ${u("D","but")} she isn't happy with it.`,["as","than","mine","but"],1,"So sánh bằng: as + adj + as → than phải là as.");
+add(S5,6,`Pop music ${u("A","is")} ${u("B","very")} different ${u("C","with")} ${u("D","folk")} music.`,["is","very","with","folk"],2,"be different from → with phải là from.");
+add(S5,7,`How ${u("A","much")} apples ${u("B","do")} you ${u("C","need")} ${u("D","for")} the cake?`,["much","do","need","for"],0,"apples đếm được số nhiều → How many apples.");
+add(S5,8,`There ${u("A","isn't")} ${u("B","some")} rice ${u("C","in")} ${u("D","the kitchen")}.`,["isn't","some","in","the kitchen"],1,"Câu phủ định dùng any, không dùng some → isn't any rice.");
+add(S5,9,`Our school ${u("A","was")} founded ${u("B","on")} 1995 ${u("C","and")} it ${u("D","has")} 30 classes.`,["was","on","and","has"],1,"Trước năm dùng in → was founded in 1995.");
+add(S5,10,`I usually ${u("A","get")} up ${u("B","in")} 6 o'clock ${u("C","on")} weekdays ${u("D","and")} go to school by bike.`,["get","in","on","and"],1,"Trước giờ dùng at → at 6 o'clock.");
+
+// ================= LOGIC =================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L="ABCD";
+let cur=0,score=0,streak=0,name="",wrong=[],actx=null,locked=false;
+
+$("startTitle").textContent=QUIZ_TITLE;
+$("pTitle").textContent=QUIZ_TITLE;
+$("eTitle").textContent=QUIZ_TITLE;
+
+function beep(ok){
+  try{
+    if(!actx)return;
+    if(actx.state==="suspended")actx.resume();
+    const notes=ok?[523.25,659.25,783.99,1046.5]:[261.63,196,146.83];
+    const t0=actx.currentTime;
+    notes.forEach((f,k)=>{
+      const o=actx.createOscillator(),g=actx.createGain();
+      o.type=ok?"sine":"sawtooth";
+      o.frequency.value=f;
+      const s=t0+k*(ok?0.11:0.16);
+      g.gain.setValueAtTime(0.0001,s);
+      g.gain.exponentialRampToValueAtTime(ok?0.25:0.15,s+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,s+(ok?0.22:0.3));
+      o.connect(g);g.connect(actx.destination);
+      o.start(s);o.stop(s+(ok?0.25:0.33));
+    });
+  }catch(e){}
+}
+
+function start(){
+  const v=$("nm").value.trim();
+  if(!v){$("nmErr").textContent="Please enter your name to start.";$("nm").focus();return;}
+  $("nmErr").textContent="";
+  name=v;
+  try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){actx=null;}
+  cur=0;score=0;streak=0;wrong=[];
+  $("start").classList.add("hidden");$("end").classList.add("hidden");$("play").classList.remove("hidden");
+  show();
+}
+
+function show(){
+  const q=Q[cur];
+  locked=false;
+  $("qSec").textContent=q.sec.n;
+  $("qNum").textContent="Question "+(cur+1)+" / "+Q.length;
+  $("qInstr").textContent=q.sec.i;
+  $("qStem").innerHTML=q.stem;
+  $("fb").innerHTML="";
+  $("nextBtn").classList.add("hidden");
+  $("nextBtn").textContent=(cur===Q.length-1)?"See Results":"Next";
+  $("bar").style.width=(cur/Q.length*100)+"%";
+  $("pScore").textContent="Score "+score;
+  $("pStreak").textContent="Streak "+streak;
+  const box=$("opts");box.innerHTML="";
+  q.opts.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.className="opt o"+i;
+    b.dataset.i=i;
+    b.innerHTML=L[i]+". "+t;
+    b.addEventListener("click",()=>answer(i));
+    box.appendChild(b);
+  });
+}
+
+function answer(i){
+  if(locked)return;
+  locked=true;
+  const q=Q[cur],ok=(i===q.ans);
+  const btns=$("opts").querySelectorAll(".opt");
+  btns.forEach((b,k)=>{
+    b.disabled=true;
+    if(k===q.ans)b.classList.add("right");
+    else if(k===i)b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  if(ok){
+    score++;streak++;
+    $("fb").innerHTML='<div class="fb ok">Correct!</div>';
+  }else{
+    streak=0;
+    wrong.push({q,chosen:i});
+    $("fb").innerHTML='<div class="fb no"><div class="ans">Correct answer: '+L[q.ans]+'. '+q.opts[q.ans]+'</div><div>'+esc(q.exp)+'</div></div>';
+  }
+  beep(ok);
+  $("pScore").textContent="Score "+score;
+  $("pStreak").textContent="Streak "+streak;
+  $("bar").style.width=((cur+1)/Q.length*100)+"%";
+  $("nextBtn").classList.remove("hidden");
+  $("nextBtn").focus();
+}
+
+function next(){
+  if(cur<Q.length-1){cur++;show();}else end();
+}
+
+function end(){
+  $("play").classList.add("hidden");$("end").classList.remove("hidden");
+  const n=Q.length,pct=Math.round(score/n*100);
+  $("eName").textContent="Player: "+name;
+  $("eScore").textContent=score+" / "+n;
+  $("ePct").textContent=pct+"%";
+  $("eMsg").textContent=pct===100?"Perfect score! Excellent work!":(pct>=80?"Great job!":(pct>=50?"Good effort. Review the mistakes below.":"Keep practising. Review the mistakes below."));
+  const r=$("eRev");r.innerHTML="";
+  if(!wrong.length){r.innerHTML='<p style="font-weight:700;color:#14742c">No mistakes to review.</p>';}
+  else{
+    const h=document.createElement("h2");h.textContent="Review your mistakes ("+wrong.length+")";h.style.color="#c2188f";r.appendChild(h);
+    wrong.forEach(w=>{
+      const d=document.createElement("div");d.className="rev";
+      d.innerHTML='<div class="sec">'+esc(w.q.sec.n)+' · No. '+w.q.no+'</div><div class="q">'+w.q.stem+'</div>'+
+        '<div class="w">Your answer: '+L[w.chosen]+'. '+w.q.opts[w.chosen]+'</div>'+
+        '<div class="c">Correct answer: '+L[w.q.ans]+'. '+w.q.opts[w.q.ans]+'</div>'+
+        '<div class="e">'+esc(w.q.exp)+'</div>';
+      r.appendChild(d);
+    });
+  }
+  window.scrollTo(0,0);
+}
+
+$("startBtn").addEventListener("click",start);
+$("nm").addEventListener("keydown",e=>{if(e.key==="Enter")start();});
+$("nextBtn").addEventListener("click",next);
+$("againBtn").addEventListener("click",()=>{
+  $("end").classList.add("hidden");$("start").classList.remove("hidden");$("nm").value=name;
+});
+</script>
+</body>
+</html>
